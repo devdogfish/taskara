@@ -15,6 +15,52 @@ datasource db {
 model User {
   id        Int      @id @default(autoincrement())
   email     String   @unique
+  username  String   @unique
   name      String?
+  mood      String   @default("good")
   createdAt DateTime @default(now())
+
+  friendsInitiated Friendship[] @relation("UserA")
+  friendsReceived  Friendship[] @relation("UserB")
+}
+
+model Friendship {
+  id        Int      @id @default(autoincrement())
+  userAId   Int
+  userBId   Int
+  createdAt DateTime @default(now())
+
+  userA User @relation("UserA", fields: [userAId], references: [id])
+  userB User @relation("UserB", fields: [userBId], references: [id])
+
+  @@unique([userAId, userBId])
+}
+
+model Task {
+  id         String   @id @default(cuid())
+  title      String
+  done       Boolean  @default(false)
+  priority   String   @default("medium")   // "high" | "medium" | "low"
+  category   String   @default("coursework") // "coursework" | "side-project" | "personal"
+  dueDate    String?
+  timeAnchor String?
+  sourceDoc  String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// Singleton row (id = "singleton") — no auth yet, one active timer session
+model TimerSession {
+  id            String    @id @default("singleton")
+  taskId        String?
+  taskLabel     String    @default("")
+  workMin       Int       @default(25)
+  breakMin      Int       @default(5)
+  phase         String    @default("work")   // "work" | "break"
+  running       Boolean   @default(false)
+  // When running: absolute time the current phase ends (lets server compute secondsLeft on restore)
+  phaseEndsAt   DateTime?
+  // When paused: seconds remaining at the moment of pause
+  pausedSeconds Int?
+  updatedAt     DateTime  @updatedAt
 }
